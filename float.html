@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>日序 · 今日悬浮窗</title>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        var data = JSON.parse(localStorage.getItem('rixu.memo.v1') || 'null');
+        var theme = data && data.settings && data.settings.theme;
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="pip-body">
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M12 2v3M5.64 5.64l2.12 2.12M18.36 5.64l-2.12 2.12M2 18h20M4.5 14.5a7.5 7.5 0 0 1 15 0M8 22h8"/></symbol>
+  </svg>
+
+  <div class="pip-shell">
+    <header class="pip-head">
+      <div class="pip-brand">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <defs>
+            <linearGradient id="pipBrandGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e08055"/>
+              <stop offset="1" stop-color="#b54727"/>
+            </linearGradient>
+          </defs>
+          <rect width="48" height="48" rx="13" fill="url(#pipBrandGrad)"/>
+          <path d="M13 26.5a11 11 0 0 1 22 0Z" fill="#fff8ee"/>
+          <rect x="10.5" y="26.5" width="27" height="3.2" rx="1.6" fill="#fff8ee"/>
+          <path d="M17.5 36.2l4.4 4.4 9.2-10.2" stroke="#fff8ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <div class="pip-brand-text">
+          <div class="pip-date" id="pipDate">今日</div>
+          <div class="pip-sub">日序 · 只显示今天的安排</div>
+        </div>
+      </div>
+      <div class="pip-head-actions">
+        <button type="button" class="pip-icon-btn" id="pipClose" title="关闭悬浮窗" aria-label="关闭悬浮窗">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+    </header>
+    <div class="pip-progress" id="pipProgressRow" aria-hidden="true">
+      <div class="pip-bar"><i id="pipBar"></i></div>
+      <span class="pip-count" id="pipCount">0/0</span>
+    </div>
+    <div class="pip-main">
+      <div class="pip-celebrate" id="pipCelebrate" hidden></div>
+      <ul class="pip-list" id="pipList" aria-label="今日任务"></ul>
+      <div class="pip-empty" id="pipEmpty">
+        <div class="pip-empty-art">
+          <svg class="icon"><use href="#i-sunrise"></use></svg>
+        </div>
+        <div class="pip-empty-title">今天还没有安排</div>
+        <div class="pip-empty-sub">在主窗口里添加今天的任务后，会立刻出现在这里。</div>
+      </div>
+    </div>
+    <footer class="pip-footer">
+      <button type="button" class="pip-foot-btn" id="pipOpenMain" title="把主窗口切到前台">
+        <svg class="icon"><use href="#i-arrow-right"></use></svg><span>回到主窗口</span>
+      </button>
+      <span class="pip-foot-note">始终置顶 · 点圆圈完成</span>
+    </footer>
+  </div>
+
+  <script src="parser.js"></script>
+  <script src="float.js"></script>
+</body>
+</html>

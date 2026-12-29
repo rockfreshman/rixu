@@ -1,0 +1,37 @@
+# 本地用户数据、浏览器配置与备份
+.profile/
+rixu-data/
+*.corrupt-*
+*.corrupt-*.json
+backups/
+
+# 构建产物 / 本地签名产物
+dist/
+日序.exe
+*.exe
+*.dll
+*.pdb
+*.tmp
+*.tmp-*
+*.log
+desktop/rixu-codesign.cer
+desktop/rixu-codesign.pfx
+*.pfx
+
+# 开发与测试产物（公开发布快照不包含）
+tests/
+docs/
+*.code-workspace
+.env
+.env.*
+node_modules/
+.pnpm-store/
+coverage/
+playwright-report/
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

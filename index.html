@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>日序 · 每日安排备忘录</title>
+  <meta name="description" content="日序 —— 一款安静、快速的本地每日安排备忘录。一句话记下安排，自动识别日期、时间、优先级、标签和重复规则。">
+  <meta name="theme-color" content="#c8552f">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    // 在样式渲染前确定主题，避免首屏闪白
+    (function () {
+      try {
+        var data = JSON.parse(localStorage.getItem('rixu.memo.v1') || 'null');
+        var theme = data && data.settings && data.settings.theme;
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 图标库 -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M12 2v3M5.64 5.64l2.12 2.12M18.36 5.64l-2.12 2.12M2 18h20M4.5 14.5a7.5 7.5 0 0 1 15 0M8 22h8"/></symbol>
+    <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12.2" y="10.2" width="6.6" height="5.6" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 2h12M6 22h12M7 2v3.5a5 5 0 0 0 10 0V2M7 22v-3.5a5 5 0 0 1 10 0V22"/></symbol>
+  </svg>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <defs>
+            <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e08055"/>
+              <stop offset="1" stop-color="#b54727"/>
+            </linearGradient>
+          </defs>
+          <rect width="48" height="48" rx="13" fill="url(#brandGrad)"/>
+          <path d="M13 26.5a11 11 0 0 1 22 0Z" fill="#fff8ee"/>
+          <rect x="10.5" y="26.5" width="27" height="3.2" rx="1.6" fill="#fff8ee"/>
+          <path d="M17.5 36.2l4.4 4.4 9.2-10.2" stroke="#fff8ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <div class="brand-text">
+          <div class="brand-name">日序</div>
+          <div class="brand-sub">每日安排备忘录</div>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="切换栏目">
+        <button type="button" class="side-nav-btn is-active" id="navPlan" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+          <span>安排</span>
+        </button>
+        <button type="button" class="side-nav-btn" id="navReminders">
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg>
+          <span>提醒</span>
+          <span class="nav-badge" id="navReminderBadge" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="side-reminder-note" id="sideReminderNote" hidden>
+        <div class="side-reminder-note-title">
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg>
+          <span>这是独立的提醒清单</span>
+        </div>
+        <p>用来列出你所有要做的事，不设日期、不是计划，也不会计入今日进度、时间线、遗留和连续完成。</p>
+        <p><kbd>/</kbd> 添加 · 点圆圈标记完成 · 勾选项会收进底部「已完成」。</p>
+      </div>
+
+      <section class="calendar-card" aria-label="月历">
+        <div class="cal-head">
+          <button type="button" class="icon-btn" id="calPrev" aria-label="上个月" title="上个月">
+            <svg class="icon"><use href="#i-chev-left"></use></svg>
+          </button>
+          <div class="cal-title" id="calTitle">2026年12月</div>
+          <button type="button" class="icon-btn" id="calNext" aria-label="下个月" title="下个月">
+            <svg class="icon"><use href="#i-chev-right"></use></svg>
+          </button>
+        </div>
+        <div class="cal-weekdays" aria-hidden="true">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </section>
+
+      <section class="side-stats" aria-label="完成情况">
+        <div class="stat">
+          <span class="stat-num"><b id="statWeek">0</b><small>项</small></span>
+          <span class="stat-label">本周完成</span>
+        </div>
+        <span class="stat-divider" aria-hidden="true"></span>
+        <div class="stat">
+          <span class="stat-num"><b id="statStreak">0</b><small>天</small></span>
+          <span class="stat-label">连续完成</span>
+        </div>
+      </section>
+
+      <div class="side-tip">
+        <div class="side-tip-title">小提示</div>
+        <p><kbd>/</kbd> 添加 · <kbd>←</kbd> <kbd>→</kbd> 换天 · <kbd>T</kbd> 今天</p>
+        <p class="side-storage">数据只保存在本机，记得偶尔导出备份。</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="main-inner">
+        <header class="topbar">
+          <div class="topbar-nav">
+            <button type="button" class="icon-btn nav-btn" id="prevDay" aria-label="前一天" title="前一天（←）">
+              <svg class="icon"><use href="#i-chev-left"></use></svg>
+            </button>
+            <button type="button" class="icon-btn nav-btn" id="nextDay" aria-label="后一天" title="后一天（→）">
+              <svg class="icon"><use href="#i-chev-right"></use></svg>
+            </button>
+            <button type="button" class="btn-ghost today-btn" id="todayBtn" title="回到今天（T）">回到今天</button>
+            <span class="view-switch" role="group" aria-label="切换日视图 / 周视图">
+              <button type="button" class="view-switch-btn is-active" id="viewDayBtn" aria-pressed="true" title="日视图">日</button>
+              <button type="button" class="view-switch-btn" id="viewWeekBtn" aria-pressed="false" title="周视图：一眼看完整周安排">周</button>
+            </span>
+          </div>
+          <div class="topbar-actions">
+            <input type="file" id="importFile" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv,text/tab-separated-values" hidden>
+            <button type="button" class="icon-btn" id="searchBtn" aria-label="搜索与筛选安排" title="搜索与筛选（Ctrl+K）">
+              <svg class="icon"><use href="#i-search"></use></svg>
+            </button>
+            <button type="button" class="icon-btn" id="backupBtn" aria-label="自动备份与恢复" title="自动备份与恢复">
+              <svg class="icon"><use href="#i-shield"></use></svg>
+            </button>
+            <button type="button" class="icon-btn" id="exportBtn" aria-label="导出备份" title="导出备份（JSON）">
+              <svg class="icon"><use href="#i-download"></use></svg>
+            </button>
+            <button type="button" class="icon-btn" id="importBtn" aria-label="导入 TXT、CSV、Microsoft To Do 导出或 JSON 备份" title="导入 TXT / CSV / Microsoft To Do 导出 / JSON 备份（也可把文件拖进窗口）">
+              <svg class="icon"><use href="#i-upload"></use></svg>
+            </button>
+            <span class="topbar-sep" aria-hidden="true"></span>
+            <button type="button" class="icon-btn notify-btn" id="notifyBtn" aria-label="提醒设置" title="提醒设置">
+              <svg class="icon"><use href="#i-bell"></use></svg>
+              <i class="notify-dot" id="notifyDot" hidden></i>
+            </button>
+            <button type="button" class="icon-btn" id="themeBtn" aria-label="切换浅色或深色主题" title="切换浅色 / 深色">
+              <svg class="icon"><use id="themeIconUse" href="#i-moon"></use></svg>
+            </button>
+            <button type="button" class="icon-btn" id="helpBtn" aria-label="使用帮助" title="使用帮助">
+              <svg class="icon"><use href="#i-help"></use></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="restore-banner" id="restoreBanner" hidden>
+          <div class="restore-banner-main">
+            <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+            <div class="restore-banner-text" id="restoreBannerText"></div>
+          </div>
+          <div class="restore-banner-actions">
+            <button type="button" class="btn-primary btn-compact" id="restoreBannerAccept">恢复</button>
+            <button type="button" class="btn-ghost btn-compact" id="restoreBannerDismiss">不用了</button>
+          </div>
+        </div>
+
+        <div class="plan-view" id="planView">
+        <section class="hero">
+          <div class="hero-text">
+            <div class="hero-eyebrow" id="heroEyebrow"></div>
+            <h1 class="hero-title">
+              <span id="heroDate"></span>
+              <span class="hero-weekday" id="heroWeekday"></span>
+              <span class="rel-pill" id="heroRel" hidden></span>
+            </h1>
+          </div>
+          <div class="hero-progress" aria-live="polite">
+            <div class="progress-ring" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
+                <circle class="ring-fg" id="ringFg" cx="32" cy="32" r="26"></circle>
+              </svg>
+              <span class="progress-num" id="progressNum">0/0</span>
+            </div>
+            <div class="progress-text">
+              <div class="progress-main" id="progressMain">今天还没有安排</div>
+              <div class="progress-sub" id="progressSub">从一件小事开始</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="score-card" id="scoreCard" aria-label="近 7 天计划完成评分">
+          <div class="score-main">
+            <div class="score-eyebrow">近 7 天 · 日序分</div>
+            <div class="score-value">
+              <span class="score-num is-zero" id="scoreNum">0</span><span class="score-unit">分</span>
+              <span class="score-grade is-zero" id="scoreGrade">暂无记录</span>
+            </div>
+            <div class="score-caption" id="scoreCaption">近 7 天 · 还没有可统计的安排</div>
+          </div>
+          <div class="score-detail">
+            <div class="score-breakdown" id="scoreBreakdown" aria-label="评分构成"></div>
+            <div class="score-days" id="scoreDays" aria-label="过去 7 天每日得分"></div>
+          </div>
+          <button type="button" class="score-rules-btn" id="scoreRulesBtn" aria-expanded="false" aria-controls="scoreRules">评分规则</button>
+          <div class="score-rules" id="scoreRules" hidden>
+            <p><strong>按时完成 +2</strong>：在截止时刻前勾选。有结束时间按结束时刻；只有开始时间按开始时刻；没写具体时间按计划当天 24:00 前。提前完成也算按时。</p>
+            <p><strong>逾期补完 0</strong>：过了截止时刻才勾选，不扣分也不加分。</p>
+            <p><strong>未完成 −2</strong>：过了截止时刻还没勾选；还没到截止时间的不计分。未写时间的安排在当天结束后才算未完成。</p>
+            <p><strong>推迟 −1 / 次</strong>：每点一次「延后」扣 1 分；之后按时完成仍保留这次扣分。</p>
+            <p>只统计近 7 天（含今天）已发生的情况，按本机时间计算；修改、删除安排会按当前保留的数据重新计分。重复系列里延后的那一次单独计分。</p>
+          </div>
+        </section>
+
+        <div class="past-day-note" id="pastDayNote" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg>
+          <span>正在查看过去的日子：可以回顾、顺延或编辑备注，但<strong>不能把新安排放到这一天</strong>。要记新安排，请切回今天或之后的日期；未完成的旧安排会出现在今天的「遗留未完成」里。</span>
+        </div>
+
+        <section class="quick-add" id="quickAddSection" aria-label="添加安排">
+          <div class="input-tabs" role="tablist" aria-label="添加方式">
+            <button type="button" class="input-tab" id="modeDetailTab" role="tab" aria-selected="true" aria-controls="detailPanel" tabindex="0">
+              <svg class="icon"><use href="#i-edit"></use></svg>分项填写
+            </button>
+            <button type="button" class="input-tab" id="modeQuickTab" role="tab" aria-selected="false" aria-controls="quickPanel" tabindex="-1">
+              <svg class="icon"><use href="#i-plus"></use></svg>一句话添加
+            </button>
+            <span class="input-tabs-hint">把时段、任务和完成要求分开写清楚</span>
+          </div>
+
+          <div class="input-panel" id="quickPanel" role="tabpanel" aria-labelledby="modeQuickTab" hidden>
+            <form id="addForm" autocomplete="off" novalidate>
+              <span class="quick-icon" aria-hidden="true">
+                <svg class="icon"><use href="#i-plus"></use></svg>
+              </span>
+              <input id="quickInput" type="text" maxlength="160" enterkeyhint="done"
+                     placeholder="写下安排，回车添加。例如：明天下午3点 牙医 #健康 !重要"
+                     aria-label="一句话添加安排">
+              <button type="submit" class="btn-primary" id="addBtn" disabled>添加</button>
+            </form>
+            <div class="parse-preview" id="parsePreview" aria-live="polite" hidden></div>
+            <div class="examples" id="examples">
+              <span class="examples-label">试试</span>
+              <button type="button" class="example-chip" data-example="明天下午3点 牙医 带医保卡 #健康 !重要">明天下午3点 牙医 #健康</button>
+              <button type="button" class="example-chip" data-example="每天 8:30 晨间计划 !重要">每天 8:30 晨间计划</button>
+              <button type="button" class="example-chip" data-example="每周一 9:00 周会 #工作">每周一 9:00 周会</button>
+              <button type="button" class="example-chip" data-example="后天 交房租 #生活">后天 交房租</button>
+              <button type="button" class="example-chip" data-example="晚上 阅读 30 页 #成长">晚上 阅读 30 页</button>
+            </div>
+          </div>
+
+          <div class="input-panel" id="detailPanel" role="tabpanel" aria-labelledby="modeDetailTab">
+            <form id="detailForm" autocomplete="off" novalidate>
+              <div class="detail-top">
+                <label class="field detail-date">
+                  <span class="field-label">日期</span>
+                  <input id="detailDate" type="date" required>
+                </label>
+                <div class="field detail-periods-field">
+                  <span class="field-label" id="detailPeriodsLabel">时段<em>可多选</em></span>
+                  <div class="period-chips" id="detailPeriods" role="group" aria-labelledby="detailPeriodsLabel">
+                    <button type="button" class="period-chip" data-detail-period="全天" aria-pressed="false">全天</button>
+                    <button type="button" class="period-chip" data-detail-period="凌晨" aria-pressed="false">凌晨</button>
+                    <button type="button" class="period-chip" data-detail-period="早上" aria-pressed="false">早上</button>
+                    <button type="button" class="period-chip" data-detail-period="上午" aria-pressed="false">上午</button>
+                    <button type="button" class="period-chip" data-detail-period="中午" aria-pressed="false">中午</button>
+                    <button type="button" class="period-chip" data-detail-period="下午" aria-pressed="false">下午</button>
+                    <button type="button" class="period-chip" data-detail-period="晚上" aria-pressed="false">晚上</button>
+                  </div>
+                </div>
+                <label class="field detail-time">
+                  <span class="field-label">具体时间<em>可选</em></span>
+                  <input id="detailTime" type="time">
+                </label>
+                <label class="field detail-end">
+                  <span class="field-label">结束时间<em>可选</em></span>
+                  <input id="detailEnd" type="time">
+                </label>
+              </div>
+
+              <div class="detail-main">
+                <label class="field detail-title-field">
+                  <span class="field-label">任务内容<em class="detail-required">必填</em></span>
+                  <input id="detailTitle" type="text" maxlength="160" placeholder="要做什么？例如：复习大学物理电磁学" autocomplete="off" required>
+                </label>
+                <label class="field detail-req-field">
+                  <span class="field-label">完成要求<em>可选，写清楚做到什么程度算完成</em></span>
+                  <textarea id="detailRequirement" rows="2" maxlength="1000" placeholder="例如：看完第 3 章并整理错题，再完成一套真题"></textarea>
+                </label>
+              </div>
+
+              <div class="detail-options">
+                <div class="field detail-priority-field">
+                  <span class="field-label" id="detailPriorityLabel">优先级</span>
+                  <div class="segmented detail-segmented" id="detailPriority" role="radiogroup" aria-labelledby="detailPriorityLabel">
+                    <button type="button" class="seg-btn" role="radio" aria-checked="true" data-detail-priority="0"><span class="dot"></span>普通</button>
+                    <button type="button" class="seg-btn seg-important" role="radio" aria-checked="false" data-detail-priority="1"><span class="dot"></span>重要</button>
+                    <button type="button" class="seg-btn seg-urgent" role="radio" aria-checked="false" data-detail-priority="2"><span class="dot"></span>紧急</button>
+                  </div>
+                </div>
+                <label class="field detail-tags-field">
+                  <span class="field-label">标签<em>可选</em></span>
+                  <input id="detailTags" type="text" maxlength="120" placeholder="如：工作 学习" autocomplete="off">
+                </label>
+                <label class="field detail-repeat-field">
+                  <span class="field-label">重复<em>可选</em></span>
+                  <select id="detailRepeat">
+                    <option value="none">不重复</option>
+                    <option value="daily">每天</option>
+                    <option value="weekdays">每个工作日</option>
+                    <option value="weekly">每周（按日期星期）</option>
+                    <option value="monthly">每月（按日期几号）</option>
+                  </select>
+                </label>
+                <label class="check-field detail-remind-field is-disabled" for="detailRemind">
+                  <input type="checkbox" id="detailRemind" disabled>
+                  <span>到点提醒</span>
+                </label>
+                <div class="detail-actions">
+                  <button type="button" class="btn-ghost detail-clear" id="detailClear">清空</button>
+                  <button type="submit" class="btn-primary detail-submit" id="detailSubmit">添加安排</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="overdue" id="overdueSection" aria-label="遗留未完成" hidden></section>
+
+        <section class="week-view" id="weekView" hidden aria-label="周视图">
+          <div class="week-head">
+            <div class="week-head-text">
+              <h2 id="weekTitle">本周安排</h2>
+              <div class="week-range" id="weekRange"></div>
+            </div>
+            <div class="week-nav" role="group" aria-label="切换周">
+              <button type="button" class="btn-ghost week-nav-btn" id="weekPrev">‹ 上一周</button>
+              <button type="button" class="btn-ghost week-nav-btn" id="weekThis">本周</button>
+              <button type="button" class="btn-ghost week-nav-btn" id="weekNext">下一周 ›</button>
+            </div>
+          </div>
+          <div class="week-summary" id="weekSummary" aria-live="polite"></div>
+          <div class="week-grid" id="weekGrid"></div>
+        </section>
+
+        <section class="tasks-panel" id="tasksPanel" aria-label="安排列表">
+          <div class="section-head">
+            <h2 id="listTitle">今日安排</h2>
+            <span class="section-count" id="listCount"></span>
+          </div>
+          <ul class="task-list" id="dayList"></ul>
+          <div class="empty-state" id="emptyDay" hidden></div>
+          <div class="done-section" id="doneSection" hidden>
+            <button type="button" class="done-head" id="doneToggle" aria-expanded="true" aria-controls="doneList">
+              <svg class="icon"><use href="#i-chev-down"></use></svg>
+              <span>已完成</span>
+              <span class="done-count" id="doneCount">0</span>
+            </button>
+            <ul class="task-list task-list-done" id="doneList"></ul>
+          </div>
+        </section>
+
+        <section class="timeline-section" id="timelineSection" aria-label="每日时间段安排">
+          <div class="section-head">
+            <h2 id="timelineTitle">今日时间线</h2>
+            <span class="section-count" id="timelineCount"></span>
+          </div>
+          <div class="timeline-card">
+            <div class="time-blocks" id="timeBlocks" hidden aria-label="当天时间块"></div>
+            <div class="timeline-empty" id="timelineEmpty" hidden>
+              <div class="timeline-empty-art">
+                <svg class="icon"><use href="#i-clock"></use></svg>
+              </div>
+              <div class="timeline-empty-title">还没有带时段的安排</div>
+              <div class="timeline-empty-sub">在安排末尾写上「上午」「下午」「晚上」等时段，或填写具体时间，它们就会出现在时间线里。</div>
+            </div>
+            <ol class="timeline" id="timelineList" aria-label="时段安排时间线"></ol>
+          </div>
+        </section>
+        </div>
+
+        <section class="reminders-view" id="remindersView" aria-label="个人提醒" hidden>
+          <div class="reminders-hero">
+            <div class="reminders-hero-text">
+              <div class="hero-eyebrow">个人提醒 · 不计入安排与统计</div>
+              <h1 class="hero-title reminders-title">要做的所有事</h1>
+              <p class="reminders-lead">这里是只属于你的提醒清单：想做的事、要记的杂事，都可以随手列在这里，不用写日期，也不用放进计划。</p>
+            </div>
+            <div class="reminders-summary" aria-live="polite">
+              <div class="rem-summary-top"><span class="rem-summary-num" id="reminderPendingNum">0</span><span class="rem-summary-unit">件待做</span></div>
+              <div class="rem-summary-sub" id="reminderSummarySub">还没有提醒</div>
+            </div>
+          </div>
+
+          <section class="reminders-card" aria-label="提醒清单">
+            <div class="reminder-add-box">
+              <form id="reminderForm" autocomplete="off" novalidate>
+                <span class="reminder-icon" aria-hidden="true"><svg class="icon"><use href="#i-bell"></use></svg></span>
+                <input id="reminderInput" type="text" maxlength="300" placeholder="写一条提醒，例如：打印准考证、取快递、给老师发邮件…" aria-label="添加个人提醒">
+                <button type="submit" class="btn-primary" id="reminderAddBtn" disabled>添加提醒</button>
+              </form>
+            </div>
+            <div class="reminders-note">提醒只是给自己的备忘，不参与今日进度、时间线、遗留与完成统计。</div>
+            <ul class="reminder-list" id="reminderList" aria-label="待做的提醒"></ul>
+            <div class="reminder-empty" id="reminderEmpty" hidden>
+              <div class="empty-art"><svg class="icon"><use href="#i-sunrise"></use></svg></div>
+              <div class="empty-title" id="reminderEmptyTitle">提醒清单还是空的</div>
+              <div class="empty-sub" id="reminderEmptySub">把脑子里挂着的事写在这里，不用管日期，也不用放进今天的计划。</div>
+            </div>
+            <div class="reminder-done-section" id="reminderDoneSection" hidden>
+              <button type="button" class="done-head reminder-done-head" id="reminderDoneToggle" aria-expanded="true" aria-controls="reminderDoneList">
+                <svg class="icon" aria-hidden="true"><use href="#i-chev-down"></use></svg>
+                <span>已完成的提醒</span>
+                <span class="done-count" id="reminderDoneCount">0</span>
+              </button>
+              <ul class="reminder-list reminder-list-done" id="reminderDoneList" aria-label="已完成的提醒"></ul>
+            </div>
+          </section>
+          <div class="reminders-foot-note">提醒同样保存在本机，并会随 JSON 备份一起导出与导入。</div>
+        </section>
+
+        <footer class="main-foot">
+          <span>日序 · 把今天安顿好</span>
+          <span>数据只保存在本机 · 自动轮转备份 · 右上角可导出</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <div class="drop-overlay" id="dropOverlay" hidden aria-hidden="true">
+    <div class="drop-card">
+      <div class="drop-icon">
+        <svg class="icon"><use href="#i-upload"></use></svg>
+      </div>
+      <div class="drop-title">松开鼠标，导入清单</div>
+      <div class="drop-sub">支持 TXT 清单、CSV / TSV 表格、Microsoft To Do 导出 JSON 和日序 JSON 备份</div>
+    </div>
+  </div>
+
+  <!-- 编辑安排 -->
+  <dialog id="editDialog" class="modal" aria-labelledby="editDialogTitle">
+    <form id="editForm" novalidate>
+      <div class="modal-head">
+        <h2 id="editDialogTitle">编辑安排</h2>
+        <button type="button" class="icon-btn modal-close" id="editClose" aria-label="关闭">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span class="field-label">安排内容</span>
+          <input id="editTaskTitle" type="text" maxlength="120" required autocomplete="off">
+        </label>
+        <div class="field-row field-row-3">
+          <label class="field">
+            <span class="field-label">日期</span>
+            <input id="editDate" type="date" required>
+          </label>
+          <label class="field">
+            <span class="field-label">时间<em>可选</em></span>
+            <input id="editTime" type="time">
+          </label>
+          <label class="field">
+            <span class="field-label">结束时间<em>可选</em></span>
+            <input id="editEnd" type="time">
+          </label>
+        </div>
+        <label class="field field-period">
+          <span class="field-label">时段<em>可选</em></span>
+          <input id="editPeriods" type="text" maxlength="40" list="periodOptions" placeholder="如 下午" autocomplete="off" title="用于时间线归类：早上、上午、中午、下午、晚上、全天，可用“和”或“、”组合">
+        </label>
+        <datalist id="periodOptions">
+          <option value="早上"></option>
+          <option value="上午"></option>
+          <option value="中午"></option>
+          <option value="下午"></option>
+          <option value="晚上"></option>
+          <option value="全天"></option>
+          <option value="上午和下午"></option>
+          <option value="下午和晚上"></option>
+        </datalist>
+        <div class="field" id="editRepeatField">
+          <label class="field-label" for="editRepeat">重复</label>
+          <select id="editRepeat">
+            <option value="none">不重复</option>
+            <option value="daily">每天</option>
+            <option value="weekdays">每个工作日（周一至周五）</option>
+            <option value="weekly">每周（与日期同一个星期）</option>
+            <option value="monthly">每月（与日期同一天）</option>
+          </select>
+          <p class="field-hint" id="editRepeatHint"></p>
+        </div>
+        <p class="repeat-static" id="editRepeatStatic" hidden></p>
+        <div class="field">
+          <span class="field-label">优先级</span>
+          <div class="segmented" id="editPriority" role="radiogroup" aria-label="优先级">
+            <button type="button" class="seg-btn" role="radio" aria-checked="true" data-priority="0"><span class="dot"></span>普通</button>
+            <button type="button" class="seg-btn seg-important" role="radio" aria-checked="false" data-priority="1"><span class="dot"></span>重要</button>
+            <button type="button" class="seg-btn seg-urgent" role="radio" aria-checked="false" data-priority="2"><span class="dot"></span>紧急</button>
+          </div>
+        </div>
+        <label class="field">
+          <span class="field-label">标签<em>用空格或逗号分隔，可不填</em></span>
+          <input id="editTags" type="text" maxlength="120" placeholder="例如：健康 生活" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">完成要求 / 备注<em>可选</em></span>
+          <textarea id="editNote" rows="3" maxlength="1000" placeholder="写清楚做到什么程度算完成，或补充要带的东西"></textarea>
+        </label>
+        <label class="check-field" for="editRemind">
+          <input type="checkbox" id="editRemind">
+          <span>到点提醒我</span>
+          <em id="editRemindHint"></em>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-danger-ghost" id="editDelete">删除</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn-ghost" id="editCancel">取消</button>
+          <button type="submit" class="btn-primary" id="editSave">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 延后安排 -->
+  <dialog id="postponeDialog" class="modal modal-small postpone-modal" aria-labelledby="postponeDialogTitle">
+    <form id="postponeForm" novalidate>
+      <div class="modal-head">
+        <h2 id="postponeDialogTitle">延后安排</h2>
+        <button type="button" class="icon-btn modal-close" id="postponeClose" aria-label="关闭">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="modal-body postpone-body">
+        <div class="postpone-task">
+          <div class="postpone-task-title" id="postponeTaskTitle"></div>
+          <div class="postpone-task-meta" id="postponeTaskMeta"></div>
+        </div>
+        <div class="postpone-section">
+          <span class="field-label">快捷延后<em>点一下立即生效</em></span>
+          <div class="postpone-quick" id="postponeQuick">
+            <button type="button" class="delay-chip" data-postpone-min="30"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>+30 分钟</button>
+            <button type="button" class="delay-chip" data-postpone-min="60"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>+1 小时</button>
+            <button type="button" class="delay-chip" data-postpone-min="120"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>+2 小时</button>
+            <button type="button" class="delay-chip is-day" data-postpone-day="1"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>1 天后</button>
+            <button type="button" class="delay-chip is-day" data-postpone-day="3"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>3 天后</button>
+            <button type="button" class="delay-chip is-day" data-postpone-day="7"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>7 天后</button>
+          </div>
+          <p class="field-hint" id="postponeQuickHint"></p>
+        </div>
+        <div class="postpone-custom">
+          <label class="field">
+            <span class="field-label">延后到日期</span>
+            <input id="postponeDate" type="date" required>
+          </label>
+          <label class="field">
+            <span class="field-label">时间<em>可选</em></span>
+            <input id="postponeTime" type="time">
+          </label>
+        </div>
+        <p class="postpone-error" id="postponeError" role="alert" hidden></p>
+        <p class="field-hint" id="postponeHint"></p>
+      </div>
+      <div class="modal-foot">
+        <div class="modal-foot-right">
+          <button type="button" class="btn-ghost" id="postponeCancel">取消</button>
+          <button type="submit" class="btn-primary" id="postponeConfirm">确认延后</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 全局搜索与筛选 -->
+  <dialog id="searchDialog" class="modal modal-search" aria-labelledby="searchDialogTitle">
+    <div class="modal-head">
+      <h2 id="searchDialogTitle">查找安排</h2>
+      <button type="button" class="icon-btn modal-close" id="searchClose" aria-label="关闭">
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body search-body">
+      <div class="search-bar">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input id="searchInput" type="text" maxlength="120" autocomplete="off" placeholder="搜索标题、备注、标签…  例如：物理 笔记" aria-label="搜索安排">
+        <button type="button" class="btn-ghost search-clear-btn" id="searchClearBtn">重置</button>
+      </div>
+      <div class="search-filters">
+        <div class="search-filter-row">
+          <span class="filter-label">状态</span>
+          <div class="search-chips" id="searchStatus" role="group" aria-label="按状态筛选">
+            <button type="button" class="filter-chip" data-search-status="all" aria-pressed="true">全部</button>
+            <button type="button" class="filter-chip" data-search-status="pending" aria-pressed="false">待办</button>
+            <button type="button" class="filter-chip" data-search-status="done" aria-pressed="false">已完成</button>
+          </div>
+        </div>
+        <div class="search-filter-row">
+          <span class="filter-label">优先级</span>
+          <div class="search-chips" id="searchPriority" role="group" aria-label="按优先级筛选">
+            <button type="button" class="filter-chip" data-search-priority="all" aria-pressed="true">全部</button>
+            <button type="button" class="filter-chip" data-search-priority="high" aria-pressed="false">重要及紧急</button>
+            <button type="button" class="filter-chip" data-search-priority="urgent" aria-pressed="false">仅紧急</button>
+          </div>
+        </div>
+        <div class="search-filter-row">
+          <span class="filter-label">日期</span>
+          <select id="searchRange" class="filter-select" aria-label="按日期范围筛选">
+            <option value="all">全部日期</option>
+            <option value="today">今天</option>
+            <option value="week">本周</option>
+            <option value="month">本月</option>
+            <option value="future">今天及以后</option>
+            <option value="past">今天以前</option>
+            <option value="overdue">已逾期未完成</option>
+          </select>
+          <span class="filter-label filter-label-tag">标签</span>
+          <select id="searchTag" class="filter-select" aria-label="按标签筛选">
+            <option value="">全部标签</option>
+          </select>
+        </div>
+      </div>
+      <div class="search-summary-row">
+        <span class="search-summary" id="searchSummary"></span>
+        <button type="button" class="btn-secondary search-export-btn" id="searchExportBtn">导出结果 CSV</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </dialog>
+
+  <!-- 自动备份与恢复 -->
+  <dialog id="backupDialog" class="modal modal-backup" aria-labelledby="backupDialogTitle">
+    <div class="modal-head">
+      <h2 id="backupDialogTitle">备份与恢复</h2>
+      <button type="button" class="icon-btn modal-close" id="backupClose" aria-label="关闭">
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body backup-body">
+      <div class="backup-recovery" id="backupRecoveryNotice" hidden></div>
+      <div class="backup-status" id="backupStatus"></div>
+      <div class="backup-actions">
+        <button type="button" class="btn-secondary" id="backupNowBtn">立即备份</button>
+        <button type="button" class="btn-secondary" id="backupOpenDirBtn">打开备份文件夹</button>
+        <button type="button" class="btn-ghost" id="backupRefreshBtn">刷新</button>
+      </div>
+      <div class="backup-list-head">本机备份（新的在前）</div>
+      <ul class="backup-list" id="backupList"></ul>
+      <p class="field-hint">自动备份保存在浏览器之外的独立文件夹，清理站点数据不会丢；换电脑或重装系统前，仍建议用右上角下载图标导出 JSON 到别处。</p>
+    </div>
+    <div class="modal-foot">
+      <div class="modal-foot-right">
+        <button type="button" class="btn-primary" data-close-dialog>完成</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 到点提醒卡片（后端托盘事件） -->
+  <dialog id="alarmDialog" class="modal modal-small alarm-modal" aria-labelledby="alarmTitle">
+    <div class="alarm-top">
+      <span class="alarm-bell" aria-hidden="true"><svg class="icon"><use href="#i-bell"></use></svg></span>
+      <span class="alarm-kind" id="alarmKind">到点提醒</span>
+    </div>
+    <div class="modal-body alarm-body">
+      <div class="alarm-time" id="alarmTime"></div>
+      <h2 class="alarm-title" id="alarmTitle"></h2>
+      <div class="alarm-note" id="alarmNote" hidden></div>
+      <div class="alarm-meta" id="alarmMeta" hidden></div>
+    </div>
+    <div class="modal-foot alarm-foot">
+      <button type="button" class="btn-ghost" id="alarmDismissBtn">知道了</button>
+      <div class="alarm-actions">
+        <button type="button" class="btn-secondary" id="alarmSnooze10Btn">稍后 10 分钟</button>
+        <button type="button" class="btn-secondary" id="alarmSnooze60Btn">稍后 1 小时</button>
+        <button type="button" class="btn-primary" id="alarmDoneBtn">完成</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 确认框 -->
+  <dialog id="confirmDialog" class="modal modal-small" aria-labelledby="confirmTitle">
+    <form method="dialog" id="confirmForm">
+      <div class="modal-head">
+        <h2 id="confirmTitle">确认</h2>
+      </div>
+      <div class="modal-body confirm-body">
+        <p id="confirmMsg"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="submit" value="cancel" class="btn-ghost" id="confirmCancel">取消</button>
+        <button type="submit" value="ok" class="btn-danger" id="confirmOk">确定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 提醒设置 -->
+  <dialog id="notifyDialog" class="modal modal-small" aria-labelledby="notifyDialogTitle">
+    <div class="modal-head">
+      <h2 id="notifyDialogTitle">到点提醒</h2>
+      <button type="button" class="icon-btn modal-close" data-close-dialog aria-label="关闭">
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <label class="switch-row" for="notifyEnabled">
+        <span>
+          <strong>开启到点提醒</strong>
+          <small>给设置了时间、并且勾选了“到点提醒”的安排发送提醒。</small>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="notifyEnabled">
+          <span class="switch-ui"></span>
+        </span>
+      </label>
+      <div class="notify-status" id="notifyBackendStatus"></div>
+      <div class="notify-status" id="notifyStatus"></div>
+      <button type="button" class="btn-secondary" id="requestNotifyBtn">允许系统通知</button>
+      <label class="switch-row" for="autoStartEnabled" id="autoStartRow" hidden>
+        <span>
+          <strong>开机自动启动</strong>
+          <small>登录 Windows 后自动在托盘常驻（不弹出窗口），到点照常提醒。</small>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="autoStartEnabled">
+          <span class="switch-ui"></span>
+        </span>
+      </label>
+      <label class="switch-row" for="catchUpEnabled">
+        <span>
+          <strong>恢复后补发错过的提醒</strong>
+          <small>关闭窗口、电脑睡眠或关机期间错过的提醒，在恢复后补发一次（24 小时内）。关闭后只补发 1 分钟内的。</small>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="catchUpEnabled">
+          <span class="switch-ui"></span>
+        </span>
+      </label>
+      <div class="notify-next" id="notifyNext"></div>
+      <p class="field-hint">安装版由系统托盘常驻守护：关闭窗口不会退出，到点会发送系统通知；提醒卡片里可以「完成」「稍后 10 分钟 / 1 小时」或「知道了」。直接双击网页时只能在页面打开期间提醒。</p>
+    </div>
+    <div class="modal-foot">
+      <div class="modal-foot-right">
+        <button type="button" class="btn-primary" data-close-dialog>完成</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 帮助 -->
+  <dialog id="helpDialog" class="modal modal-help" aria-labelledby="helpDialogTitle">
+    <div class="modal-head">
+      <h2 id="helpDialogTitle">使用帮助</h2>
+      <button type="button" class="icon-btn modal-close" data-close-dialog aria-label="关闭">
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body help-body">
+      <section class="help-section">
+        <h3>两种添加方式</h3>
+        <p class="help-lead">顶部输入区有「分项填写」和「一句话添加」两种方式，点标签切换，应用会记住上次的选择。分项填写把日期、时段、具体时间、任务内容、完成要求、优先级、标签、重复拆成独立输入框，适合把要求写清楚；一句话添加适合快速记一条。完成要求保存在任务的“完成要求 / 备注”里，会显示在任务卡片和时间线中。</p>
+      </section>
+      <section class="help-section">
+        <h3>一句话添加</h3>
+        <p class="help-lead">在输入框里直接写，下面会实时显示解析结果，确认无误后按回车或点“添加”。不写日期就归到当前正在查看的那一天。</p>
+        <dl class="help-table">
+          <dt>日期</dt>
+          <dd><code>今天</code> <code>明天</code> <code>后天</code> <code>周三</code> <code>下周一</code> <code>周末</code> <code>12月25日</code> <code>12.23</code> <code>2027-01-03</code> <code>3天后</code><br><code>12.23</code>、<code>1.4</code> 这种“月.日”按离今天最近的一年理解：12 月写 <code>1.4</code> 是明年，1 月写 <code>12.23</code> 是去年；圆括号里的条件说明不会被当成日期。</dd>
+          <dt>时间</dt>
+          <dd><code>15:00</code> <code>下午3点</code> <code>上午9点半</code> <code>晚上8点15分</code> <code>今晚8点</code> <code>明晚 9:30</code><br>只写 <code>1–6点</code> 时按下午理解；用冒号 <code>3:30</code> 按 24 小时制理解。</dd>
+          <dt>优先级</dt>
+          <dd><code>!重要</code> 或 <code>!中</code> 标为重要；<code>!紧急</code>、<code>!高</code> 或 <code>!!</code> 标为紧急。</dd>
+          <dt>标签</dt>
+          <dd><code>#健康</code> <code>#工作</code>，可以写多个，会自动从标题里取出。</dd>
+          <dt>时段</dt>
+          <dd><code>下午 写周报</code> 或 <code>写周报 下午</code>；可组合成 <code>下午和晚上</code>，也支持 <code>全天</code>。模糊时段只用于时间线归类，不会设置精确的提醒时间。</dd>
+          <dt>重复</dt>
+          <dd><code>每天</code> <code>每个工作日</code> <code>每周一</code> <code>每周一、三、五</code> <code>每周末</code> <code>每月15号</code><br>重复任务只对之后的日期生效；勾选某一天只影响那一次。修改或删除重复任务时，会作用于整个系列。</dd>
+        </dl>
+      </section>
+      <section class="help-section">
+        <h3>几个例子</h3>
+        <ul class="help-list">
+          <li><code>明天下午3点 牙医 带医保卡 #健康 !重要</code> → 12月23日 15:00，带备注的牙医安排。</li>
+          <li><code>每天 8:30 晨间计划</code> → 每天重复的晨间安排。</li>
+          <li><code>每周一 9:00 周会 #工作</code> → 自动从下一个周一开始。</li>
+          <li><code>每月15号 交房租 !紧急</code> → 每月 15 号的紧急提醒。</li>
+          <li><code>复习 下午和晚上</code> → 不设具体钟点，自动归入时间线的下午和晚上。</li>
+        </ul>
+      </section>
+      <section class="help-section">
+        <h3>时段与时间线</h3>
+        <p class="help-lead">「今日安排」下方的时间线会把当天的安排按时间段排开：<code>全天</code>、<code>早上 06:00–09:00</code>、<code>上午 09:00–12:00</code>、<code>中午 12:00–14:00</code>、<code>下午 14:00–18:00</code>、<code>晚上 18:00–24:00</code>，没有写时间也没写时段的会放在「未定时段」。填了具体钟点（如 <code>15:00</code>、<code>晚上8点</code>）的安排按钟点归类；只写“下午和晚上”的安排会同时出现在两个时段里。点击时间线里的安排也可以直接勾选完成。</p>
+        <p class="help-lead"><strong>结束时间与时长：</strong>一句话里写 <code>10:00-11:30 大扫除</code>、<code>下午3点到5点半 评审</code>、<code>每天 早上7点 背单词 30分钟</code>、<code>15:00 跑步 1.5小时</code> 都会保留结束时间并算出时长；分项填写和编辑弹窗里也有「结束时间」。时间线顶部会出现一条 24 小时「时间块」轨道，能一眼看出哪段时间有安排。</p>
+      </section>
+      <section class="help-section">
+        <h3>导入 TXT 清单</h3>
+        <p class="help-lead">点右上角的导入图标选一个 <code>.txt</code> 文件，或直接把文件拖进窗口。每行写一条安排，写法和快速添加完全一样；单独一行日期（<code>12月25日</code>、<code>12.23</code>、<code>1.4</code> 等）会作为后面条目的日期标题，<code>- [ ]</code>、<code>1.</code> 这类列表前缀会自动去掉。没写日期的条目归到最近的日期标题，没有标题就归到今天。日期后面直接接内容（如 <code>1.4------数据结构和物理考试</code>）会按当天的安排导入；圆括号里的日期说明不会误识别；以多个短横线开头的分隔/备注行会自动忽略。行尾或行首的 <code>下午</code>、<code>晚上</code>、<code>下午和晚上</code>、<code>全天</code> 等会识别成时段，时段后的括号说明或双空格后的补充会放进备注。</p>
+        <pre class="help-sample">12月25日 周五：
+- [ ] 上午9点 项目评审 #工作 !重要
+- 下午3点 牙医 带医保卡 #健康
+
+【12月26日】
+1. 10:00-11:30 大扫除
+2. 每周一 9:00 周会 #工作</pre>
+        <p class="help-lead">TXT 导入是<strong>追加</strong>，不会覆盖已有安排；无法识别的行会跳过，并在确认框里列出来。带时间范围（如 <code>10:00-11:30</code>）或时长（如 <code>30分钟</code>）的写法会保留结束时间与时长。JSON 备份导入则是覆盖当前数据。</p>
+      </section>
+      <section class="help-section">
+        <h3>从其他工具迁移（CSV / Microsoft To Do）</h3>
+        <p class="help-lead">导入图标和拖拽都支持 <code>.csv</code> / <code>.tsv</code> 表格，以及 Microsoft To Do 导出的任务 JSON。CSV 会自动按表头识别 <code>Title / 任务 / 标题</code>、<code>Due Date / 截止日期</code>、<code>Notes / 备注</code>、<code>Status / 状态</code>、<code>Priority / 优先级</code>、<code>Tags / 标签</code>、<code>List / 列表</code>、<code>Reminder / 提醒时间</code>、<code>End Time / 结束时间</code>、<code>Repeat / 重复</code> 等列名（中英文都行）；没写日期的行会进入左侧「提醒」栏目，已完成的行保留完成状态。</p>
+        <p class="help-lead">Microsoft To Do 本身没有内置导出按钮：可以用 Microsoft Graph / 第三方导出工具得到包含 <code>lists</code> 或 <code>value</code> 与 <code>tasks</code> 的 JSON（任务里有 title、status、importance、dueDateTime、reminderDateTime、recurrence、checklistItems 等字段），直接拖进日序即可。导入前会列出带日期 / 无日期 / 已完成各多少条；导入是<strong>追加</strong>，不会覆盖已有数据。</p>
+      </section>
+      <section class="help-section">
+        <h3>搜索筛选与周视图</h3>
+        <p class="help-lead">按 <code>Ctrl+K</code> 或点顶栏放大镜打开「查找安排」：可以按关键词搜标题、备注、标签，并按状态、优先级、日期范围、标签组合筛选，结果按日期分组；点标题跳到那一天，点圆圈直接完成，点标签回到该标签的全部安排。「导出结果 CSV」会把当前筛选结果存成表格。点顶栏「日 / 周」可切换到周视图：周一到周日一眼看全，点任意一天或「添加 / 查看」进入日视图。</p>
+      </section>
+      <section class="help-section">
+        <h3>自动轮转备份与恢复</h3>
+        <p class="help-lead">使用安装版或本地服务时，每次改动都会先更新本机数据镜像，并在最多 30 秒内把一份快照写进浏览器之外的 <code>rixu-data/backups</code> 文件夹（保留最近 30 份，旧的自动轮转删除）。点顶栏盾牌图标可查看备份列表、立即备份、打开备份文件夹、一键恢复。恢复前会先备份当前数据。启动时如果数据文件损坏，后端会自动从最新有效备份恢复并提示；如果浏览器本地存储丢失，页面顶部会出现「恢复」横幅（不会未经同意自动覆盖）。直接把 index.html 当网页打开、没有本地服务时，只在浏览器内保留 5 份有限快照，清理站点数据会一起丢失。</p>
+      </section>
+      <section class="help-section">
+        <h3>个人提醒（不计入计划）</h3>
+        <p class="help-lead">左侧的「提醒」是一个独立栏目，专门用来列出你所有要做的事，比如取快递、打印材料、给老师发邮件。它不是安排：不设日期、时段和优先级，不会出现在今日安排、时间线、遗留、完成进度或连续完成里。写法和操作都很简单：输入内容后按回车或点「添加提醒」；点圆圈表示做完，会移到下方的「已完成的提醒」，可以随时再点一下恢复；每条右侧可以编辑或删除，删除后提示条支持撤销。提醒同样保存在本机，并会一起写进 JSON 备份（旧备份没有提醒数据时，导入会保留现有提醒）。</p>
+      </section>
+      <section class="help-section">
+        <h3>遗留与顺延</h3>
+        <p class="help-lead">今天之前没做完的普通安排，会出现在“今天”页面的“遗留未完成”里。点“顺延”把它带到今天（会保留原定日期），也可以在编辑里改成别的日子。重复任务不会进入遗留，避免越堆越多。</p>
+      </section>
+      <section class="help-section">
+        <h3>延后安排与近 7 天评分</h3>
+        <p class="help-lead">每条未完成的安排右侧都有「延后」按钮。打开后可点快捷选项立即生效：<code>+30 分钟</code>、<code>+1 小时</code>、<code>+2 小时</code>（仅带具体时间的安排，从“现在或原定时间中较晚者”往后推）、<code>1 天后</code>、<code>3 天后</code>、<code>7 天后</code>（从“今天或原定日期中较晚者”往后推，保留原时间）；也可以在下方自定义日期和时间，把抓不住的任务挪到更合适的时候。延后后提示条可「撤销」。重复系列里的某一次被延后时，只移动这一次并跳过原日期，其他日期继续重复；移动后的这一次成为独立安排。</p>
+        <p class="help-lead"><strong>近 7 天 · 日序分</strong>显示在日期标题下方，按滚动 7 天（含今天）已发生的情况计分：<strong>按时完成 +2</strong>（有结束时间按结束时刻、只有开始时间按开始时刻、没写时间按当天 24:00 前；提前完成也算按时）；<strong>逾期补完 0</strong>（不扣不加）；<strong>未完成 −2</strong>（过了截止时刻仍未勾选；未到截止时间不计分）；<strong>推迟 −1 / 次</strong>（每点一次「延后」，之后按时完成也保留这次扣分）。点「评分规则」可随时查看说明，卡片右侧显示今天及前 6 天每日净得分。</p>
+      </section>
+      <section class="help-section">
+        <h3>日期与完成规则：过去不能安排、未到时间不能完成</h3>
+        <p class="help-lead"><strong>过去的日期不能新建或改期安排。</strong>切到过去的日子时，页面会显示黄色提示，这个日期只能回顾、顺延或编辑旧备注；分项填写的日期会自动落到今天，一句话添加如果不写日期或写明过去的日期，预览会出现「过去的日期不能添加」并禁用添加按钮（强行提交也会被拦截并说明原因）。编辑今天/未来安排时不能把日期改到过去；历史遗留的过去任务不改日期时仍可修改标题、备注或顺延。自定义延后本身也只能选晚于原定时间且不早于现在的将来时间。批量导入 TXT / CSV / Microsoft To Do 和恢复备份属于迁移历史数据，允许包含旧日期；它们若未完成会出现在遗留未完成或按规则计分。</p>
+        <p class="help-lead"><strong>未到安排时间不能勾选完成。</strong>有具体时间的安排要等到当天那个时刻；没有具体时间的安排要等计划当天开始（00:00）后才能完成。所以明天的任务、明天无时间任务，以及今天傍晚 18:00 而当前还没到 18:00 的任务，都不能点圆圈完成。主列表、时间线的任务、搜索结果、周视图、提醒「完成」都共用同一把锁：点击会被提示「还没到……的安排时间，到时间后才能勾选完成」并保持未完成；卡片上会显示虚线时钟和「未到时间，暂不可完成」。已经到时间的今天任务、过去未完成的遗留任务可以正常完成；已完成的任务随时可以取消完成。页面每 15 秒检查一次，时间跨过开始时刻后自动解锁，无需刷新。</p>
+      </section>
+      <section class="help-section">
+        <h3>提醒、数据与快捷键</h3>
+        <ul class="help-list">
+          <li><strong>提醒（桌面版）：</strong>给安排填了时间后，默认会在到点时提醒。安装版的托盘常驻守护负责按时发送系统通知，<strong>关闭窗口后仍有效</strong>；电脑睡眠/关机错过 24 小时内的提醒，恢复后会补发一次（可在铃铛设置里关闭）；提醒卡片上可点「完成」「稍后 10 分钟 / 1 小时」或「知道了」。铃铛里还能开启「开机自动启动」（登录后托盘常驻、不弹窗）。</li>
+          <li><strong>提醒（网页直开）：</strong>直接双击 index.html 时没有后台守护，只在页面打开期间提醒，可在铃铛里允许浏览器系统通知。</li>
+          <li><strong>数据：</strong>所有内容（包括提醒清单）只保存在这台电脑，不上传网络。桌面版有自动轮转备份；更换电脑或重装系统前，请点右上角下载图标导出 JSON 到别处，之后用导入图标恢复。</li>
+          <li><strong>快捷键：</strong><code>/</code> 聚焦当前栏目的输入框；<code>Ctrl+K</code> 搜索筛选；在「安排」里 <code>←</code> / <code>→</code> 切换前后一天，<code>T</code> 回到今天；<code>Esc</code> 关闭弹窗。</li>
+        </ul>
+        <p class="help-note">删除单条安排后，提示条上可以点“撤销”找回；删除整个重复系列之前会先确认。</p>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <div class="modal-foot-right">
+        <button type="button" class="btn-primary" data-close-dialog>知道了</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 编辑个人提醒 -->
+  <dialog id="reminderDialog" class="modal modal-small" aria-labelledby="reminderDialogTitle">
+    <form id="reminderEditForm" novalidate>
+      <div class="modal-head">
+        <h2 id="reminderDialogTitle">编辑提醒</h2>
+        <button type="button" class="icon-btn modal-close" id="reminderEditClose" aria-label="关闭">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span class="field-label">提醒内容</span>
+          <textarea id="reminderEditText" rows="3" maxlength="300" required placeholder="写一条提醒…"></textarea>
+        </label>
+        <p class="field-hint">只保存在「提醒」栏目里，不会计入安排、进度、时间线或遗留。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-danger-ghost" id="reminderEditDelete">
+          <svg class="icon"><use href="#i-trash"></use></svg><span>删除</span>
+        </button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn-ghost" id="reminderEditCancel">取消</button>
+          <button type="submit" class="btn-primary">保存修改</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
